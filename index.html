@@ -1,0 +1,1621 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sports Buddy - Find Your Sports Community</title>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <style>
+      :root {
+        --primary: #2c3e50;
+        --secondary: #3498db;
+        --accent: #e74c3c;
+        --light: #ecf0f1;
+        --dark: #2c3e50;
+        --success: #2ecc71;
+        --warning: #f39c12;
+        --danger: #e74c3c;
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      }
+
+      body {
+        background-color: #f5f7fa;
+        color: var(--dark);
+        line-height: 1.6;
+      }
+
+      .container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 0 20px;
+      }
+
+      /* Header Styles */
+      header {
+        background-color: var(--primary);
+        color: white;
+        padding: 1rem 0;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+      }
+
+      .header-content {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .logo {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 1.5rem;
+        font-weight: bold;
+      }
+
+      .logo i {
+        color: var(--secondary);
+      }
+
+      nav ul {
+        display: flex;
+        list-style: none;
+        gap: 20px;
+      }
+
+      nav a {
+        color: white;
+        text-decoration: none;
+        padding: 5px 10px;
+        border-radius: 4px;
+        transition: background-color 0.3s;
+      }
+
+      nav a:hover,
+      nav a.active {
+        background-color: rgba(255, 255, 255, 0.1);
+      }
+
+      .user-info {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+      }
+
+      .btn {
+        padding: 8px 16px;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        font-weight: 600;
+        transition: all 0.3s;
+      }
+
+      .btn-primary {
+        background-color: var(--secondary);
+        color: white;
+      }
+
+      .btn-primary:hover {
+        background-color: #2980b9;
+      }
+
+      .btn-danger {
+        background-color: var(--danger);
+        color: white;
+      }
+
+      .btn-danger:hover {
+        background-color: #c0392b;
+      }
+
+      .btn-success {
+        background-color: var(--success);
+        color: white;
+      }
+
+      .btn-success:hover {
+        background-color: #27ae60;
+      }
+
+      /* Main Content */
+      main {
+        min-height: calc(100vh - 140px);
+        padding: 2rem 0;
+      }
+
+      .page {
+        display: none;
+      }
+
+      .page.active {
+        display: block;
+      }
+
+      /* Auth Forms */
+      .auth-container {
+        max-width: 400px;
+        margin: 0 auto;
+        background: white;
+        padding: 2rem;
+        border-radius: 8px;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+      }
+
+      .auth-container h2 {
+        margin-bottom: 1.5rem;
+        text-align: center;
+        color: var(--primary);
+      }
+
+      .form-group {
+        margin-bottom: 1rem;
+      }
+
+      .form-group label {
+        display: block;
+        margin-bottom: 0.5rem;
+        font-weight: 500;
+      }
+
+      .form-control {
+        width: 100%;
+        padding: 10px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        font-size: 1rem;
+      }
+
+      .form-control:focus {
+        border-color: var(--secondary);
+        outline: none;
+      }
+
+      .auth-toggle {
+        text-align: center;
+        margin-top: 1rem;
+      }
+
+      .auth-toggle a {
+        color: var(--secondary);
+        text-decoration: none;
+        cursor: pointer;
+      }
+
+      /* Dashboard */
+      .dashboard-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 2rem;
+      }
+
+      .card {
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.1);
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+      }
+
+      .card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1rem;
+        padding-bottom: 0.5rem;
+        border-bottom: 1px solid #eee;
+      }
+
+      .card-title {
+        font-size: 1.25rem;
+        color: var(--primary);
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+
+      table th,
+      table td {
+        padding: 12px 15px;
+        text-align: left;
+        border-bottom: 1px solid #eee;
+      }
+
+      table th {
+        background-color: #f8f9fa;
+        font-weight: 600;
+      }
+
+      .action-buttons {
+        display: flex;
+        gap: 5px;
+      }
+
+      .btn-sm {
+        padding: 5px 10px;
+        font-size: 0.875rem;
+      }
+
+      /* Modal */
+      .modal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.5);
+        z-index: 1000;
+        justify-content: center;
+        align-items: center;
+      }
+
+      .modal.active {
+        display: flex;
+      }
+
+      .modal-content {
+        background: white;
+        border-radius: 8px;
+        width: 90%;
+        max-width: 500px;
+        padding: 2rem;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+      }
+
+      .modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+      }
+
+      .close-modal {
+        background: none;
+        border: none;
+        font-size: 1.5rem;
+        cursor: pointer;
+        color: #777;
+      }
+
+      /* Footer */
+      footer {
+        background-color: var(--dark);
+        color: white;
+        padding: 1.5rem 0;
+        text-align: center;
+      }
+
+      /* Responsive */
+      @media (max-width: 768px) {
+        .header-content {
+          flex-direction: column;
+          gap: 15px;
+        }
+
+        nav ul {
+          flex-wrap: wrap;
+          justify-content: center;
+        }
+
+        .dashboard-header {
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 15px;
+        }
+
+        table {
+          display: block;
+          overflow-x: auto;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="container">
+        <div class="header-content">
+          <div class="logo">
+            <i class="fas fa-running"></i>
+            <span>Sports Buddy</span>
+          </div>
+          <nav>
+            <ul>
+              <li>
+                <a href="#" class="nav-link active" data-page="home">Home</a>
+              </li>
+              <li>
+                <a href="#" class="nav-link" data-page="events"
+                  >Sports Events</a
+                >
+              </li>
+              <li id="admin-nav" style="display: none">
+                <a href="#" class="nav-link" data-page="admin">Admin Panel</a>
+              </li>
+            </ul>
+          </nav>
+          <div class="user-info">
+            <span id="user-email">Guest</span>
+            <button id="login-btn" class="btn btn-primary">Login</button>
+            <button
+              id="logout-btn"
+              class="btn btn-danger"
+              style="display: none"
+            >
+              Logout
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <div class="container">
+        <!-- Home Page -->
+        <div id="home" class="page active">
+          <div class="card">
+            <h1>Welcome to Sports Buddy</h1>
+            <p>
+              Find and join sports events in your area. Connect with fellow
+              sports enthusiasts!
+            </p>
+
+            <div class="card" style="margin-top: 2rem">
+              <h2>Featured Events</h2>
+              <div id="featured-events">
+                <!-- Events will be loaded here -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Events Page -->
+        <div id="events" class="page">
+          <div class="dashboard-header">
+            <h1>Sports Events</h1>
+            <button
+              id="add-event-btn"
+              class="btn btn-primary"
+              style="display: none"
+            >
+              Add New Event
+            </button>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Available Events</h3>
+            </div>
+            <div id="events-list">
+              <!-- Events will be loaded here -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Admin Panel -->
+        <div id="admin" class="page">
+          <div class="dashboard-header">
+            <h1>Admin Panel</h1>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Manage Sports Categories</h3>
+              <button id="add-category-btn" class="btn btn-primary">
+                Add Category
+              </button>
+            </div>
+            <div id="categories-list">
+              <!-- Categories will be loaded here -->
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Manage Cities</h3>
+              <button id="add-city-btn" class="btn btn-primary">
+                Add City
+              </button>
+            </div>
+            <div id="cities-list">
+              <!-- Cities will be loaded here -->
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Manage Areas</h3>
+              <button id="add-area-btn" class="btn btn-primary">
+                Add Area
+              </button>
+            </div>
+            <div id="areas-list">
+              <!-- Areas will be loaded here -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Login/Register Form -->
+        <div id="auth-modal" class="modal">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h2 id="auth-title">Login</h2>
+              <button class="close-modal">&times;</button>
+            </div>
+            <form id="auth-form">
+              <div class="form-group">
+                <label for="email">Email</label>
+                <input type="email" id="email" class="form-control" required />
+              </div>
+              <div class="form-group">
+                <label for="password">Password</label>
+                <input
+                  type="password"
+                  id="password"
+                  class="form-control"
+                  required
+                />
+              </div>
+              <div id="role-selection" class="form-group" style="display: none">
+                <label for="role">Role</label>
+                <select id="role" class="form-control">
+                  <option value="user">User</option>
+                  <option value="admin">Admin</option>
+                </select>
+              </div>
+              <button
+                type="submit"
+                class="btn btn-primary btn-block"
+                id="auth-submit"
+              >
+                Login
+              </button>
+            </form>
+            <div class="auth-toggle">
+              <span id="auth-toggle-text"
+                >Don't have an account?
+                <a id="auth-toggle-link">Register</a></span
+              >
+            </div>
+            <div
+              id="auth-message"
+              style="margin-top: 1rem; text-align: center"
+            ></div>
+          </div>
+        </div>
+
+        <!-- Event Form Modal -->
+        <div id="event-modal" class="modal">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h2 id="event-modal-title">Add Event</h2>
+              <button class="close-modal">&times;</button>
+            </div>
+            <form id="event-form">
+              <div class="form-group">
+                <label for="event-name">Event Name</label>
+                <input
+                  type="text"
+                  id="event-name"
+                  class="form-control"
+                  required
+                />
+              </div>
+              <div class="form-group">
+                <label for="event-category">Category</label>
+                <select id="event-category" class="form-control" required>
+                  <!-- Categories will be populated here -->
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="event-city">City</label>
+                <select id="event-city" class="form-control" required>
+                  <!-- Cities will be populated here -->
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="event-area">Area</label>
+                <select id="event-area" class="form-control" required>
+                  <!-- Areas will be populated here -->
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="event-date">Date</label>
+                <input
+                  type="date"
+                  id="event-date"
+                  class="form-control"
+                  required
+                />
+              </div>
+              <div class="form-group">
+                <label for="event-time">Time</label>
+                <input
+                  type="time"
+                  id="event-time"
+                  class="form-control"
+                  required
+                />
+              </div>
+              <div class="form-group">
+                <label for="event-description">Description</label>
+                <textarea
+                  id="event-description"
+                  class="form-control"
+                  rows="3"
+                ></textarea>
+              </div>
+              <button type="submit" class="btn btn-primary">Save Event</button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Category Form Modal -->
+        <div id="category-modal" class="modal">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h2 id="category-modal-title">Add Category</h2>
+              <button class="close-modal">&times;</button>
+            </div>
+            <form id="category-form">
+              <div class="form-group">
+                <label for="category-name">Category Name</label>
+                <input
+                  type="text"
+                  id="category-name"
+                  class="form-control"
+                  required
+                />
+              </div>
+              <button type="submit" class="btn btn-primary">
+                Save Category
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- City Form Modal -->
+        <div id="city-modal" class="modal">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h2 id="city-modal-title">Add City</h2>
+              <button class="close-modal">&times;</button>
+            </div>
+            <form id="city-form">
+              <div class="form-group">
+                <label for="city-name">City Name</label>
+                <input
+                  type="text"
+                  id="city-name"
+                  class="form-control"
+                  required
+                />
+              </div>
+              <button type="submit" class="btn btn-primary">Save City</button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Area Form Modal -->
+        <div id="area-modal" class="modal">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h2 id="area-modal-title">Add Area</h2>
+              <button class="close-modal">&times;</button>
+            </div>
+            <form id="area-form">
+              <div class="form-group">
+                <label for="area-name">Area Name</label>
+                <input
+                  type="text"
+                  id="area-name"
+                  class="form-control"
+                  required
+                />
+              </div>
+              <div class="form-group">
+                <label for="area-city">City</label>
+                <select id="area-city" class="form-control" required>
+                  <!-- Cities will be populated here -->
+                </select>
+              </div>
+              <button type="submit" class="btn btn-primary">Save Area</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer>
+      <div class="container">
+        <p>&copy; 2023 Sports Buddy. All rights reserved.</p>
+      </div>
+    </footer>
+
+    <script>
+      // Firebase configuration (replace with your actual config)
+      const firebaseConfig = {
+        apiKey: "AIzaSyBbRYk_LAEdMRmXJjVY9X31EDjILSAVSUg",
+        authDomain: "sportsbuddy-5af9f.firebaseapp.com",
+        projectId: "sportsbuddy-5af9f",
+        storageBucket: "sportsbuddy-5af9f.firebasestorage.app",
+        messagingSenderId: "963229500909",
+        appId: "1:963229500909:web:3581d5c4a7dadd6922d3e4",
+      };
+
+      // Initialize Firebase
+      firebase.initializeApp(firebaseConfig);
+      const auth = firebase.auth();
+      const db = firebase.firestore();
+
+      // Application state
+      let currentUser = null;
+      let isRegistering = false;
+      let editingEventId = null;
+      let editingCategoryId = null;
+      let editingCityId = null;
+      let editingAreaId = null;
+
+      // DOM Elements
+      const pages = document.querySelectorAll(".page");
+      const navLinks = document.querySelectorAll(".nav-link");
+      const loginBtn = document.getElementById("login-btn");
+      const logoutBtn = document.getElementById("logout-btn");
+      const userEmail = document.getElementById("user-email");
+      const adminNav = document.getElementById("admin-nav");
+      const authModal = document.getElementById("auth-modal");
+      const authTitle = document.getElementById("auth-title");
+      const authForm = document.getElementById("auth-form");
+      const authSubmit = document.getElementById("auth-submit");
+      const authToggleText = document.getElementById("auth-toggle-text");
+      const authToggleLink = document.getElementById("auth-toggle-link");
+      const roleSelection = document.getElementById("role-selection");
+      const authMessage = document.getElementById("auth-message");
+      const closeModalButtons = document.querySelectorAll(".close-modal");
+      const addEventBtn = document.getElementById("add-event-btn");
+      const eventModal = document.getElementById("event-modal");
+      const eventForm = document.getElementById("event-form");
+      const eventModalTitle = document.getElementById("event-modal-title");
+      const addCategoryBtn = document.getElementById("add-category-btn");
+      const categoryModal = document.getElementById("category-modal");
+      const categoryForm = document.getElementById("category-form");
+      const categoryModalTitle = document.getElementById(
+        "category-modal-title"
+      );
+      const addCityBtn = document.getElementById("add-city-btn");
+      const cityModal = document.getElementById("city-modal");
+      const cityForm = document.getElementById("city-form");
+      const cityModalTitle = document.getElementById("city-modal-title");
+      const addAreaBtn = document.getElementById("add-area-btn");
+      const areaModal = document.getElementById("area-modal");
+      const areaForm = document.getElementById("area-form");
+      const areaModalTitle = document.getElementById("area-modal-title");
+
+      // Navigation
+      navLinks.forEach((link) => {
+        link.addEventListener("click", (e) => {
+          e.preventDefault();
+          const pageId = link.getAttribute("data-page");
+          showPage(pageId);
+
+          // Update active nav link
+          navLinks.forEach((nav) => nav.classList.remove("active"));
+          link.classList.add("active");
+        });
+      });
+
+      function showPage(pageId) {
+        pages.forEach((page) => {
+          page.classList.remove("active");
+          if (page.id === pageId) {
+            page.classList.add("active");
+          }
+        });
+
+        // Load data for the page
+        if (pageId === "events") {
+          loadEvents();
+        } else if (pageId === "admin") {
+          loadAdminData();
+        } else if (pageId === "home") {
+          loadFeaturedEvents();
+        }
+      }
+
+      // Authentication
+      loginBtn.addEventListener("click", () => {
+        isRegistering = false;
+        showAuthModal();
+      });
+
+      logoutBtn.addEventListener("click", () => {
+        auth.signOut();
+      });
+
+      authToggleLink.addEventListener("click", () => {
+        isRegistering = !isRegistering;
+        updateAuthModal();
+      });
+
+      function showAuthModal() {
+        updateAuthModal();
+        authModal.classList.add("active");
+      }
+
+      function updateAuthModal() {
+        if (isRegistering) {
+          authTitle.textContent = "Register";
+          authSubmit.textContent = "Register";
+          authToggleText.innerHTML =
+            'Already have an account? <a id="auth-toggle-link">Login</a>';
+          roleSelection.style.display = "block";
+        } else {
+          authTitle.textContent = "Login";
+          authSubmit.textContent = "Login";
+          authToggleText.innerHTML =
+            'Don\'t have an account? <a id="auth-toggle-link">Register</a>';
+          roleSelection.style.display = "none";
+        }
+        authMessage.textContent = "";
+        authForm.reset();
+
+        // Re-attach event listener to the new toggle link
+        document
+          .getElementById("auth-toggle-link")
+          .addEventListener("click", () => {
+            isRegistering = !isRegistering;
+            updateAuthModal();
+          });
+      }
+
+      authForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const email = document.getElementById("email").value;
+        const password = document.getElementById("password").value;
+
+        if (isRegistering) {
+          const role = document.getElementById("role").value;
+          registerUser(email, password, role);
+        } else {
+          loginUser(email, password);
+        }
+      });
+
+      function registerUser(email, password, role) {
+        auth
+          .createUserWithEmailAndPassword(email, password)
+          .then((userCredential) => {
+            const user = userCredential.user;
+            return db.collection("users").doc(user.uid).set({
+              email: user.email,
+              role: role,
+              createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+            });
+          })
+          .then(() => {
+            authMessage.textContent = "Registration successful!";
+            authMessage.style.color = "var(--success)";
+            setTimeout(() => {
+              authModal.classList.remove("active");
+              authForm.reset();
+            }, 1500);
+          })
+          .catch((error) => {
+            authMessage.textContent = error.message;
+            authMessage.style.color = "var(--danger)";
+          });
+      }
+
+      function loginUser(email, password) {
+        auth
+          .signInWithEmailAndPassword(email, password)
+          .then((userCredential) => {
+            authModal.classList.remove("active");
+            authForm.reset();
+          })
+          .catch((error) => {
+            authMessage.textContent = error.message;
+            authMessage.style.color = "var(--danger)";
+          });
+      }
+
+      // Auth state observer
+      auth.onAuthStateChanged((user) => {
+        if (user) {
+          currentUser = user;
+          userEmail.textContent = user.email;
+          loginBtn.style.display = "none";
+          logoutBtn.style.display = "block";
+
+          // Check user role
+          db.collection("users")
+            .doc(user.uid)
+            .get()
+            .then((doc) => {
+              if (doc.exists) {
+                const userData = doc.data();
+                if (userData.role === "admin") {
+                  adminNav.style.display = "block";
+                  addEventBtn.style.display = "block";
+                } else {
+                  adminNav.style.display = "none";
+                  addEventBtn.style.display = "none";
+                }
+              }
+            });
+        } else {
+          currentUser = null;
+          userEmail.textContent = "Guest";
+          loginBtn.style.display = "block";
+          logoutBtn.style.display = "none";
+          adminNav.style.display = "none";
+          addEventBtn.style.display = "none";
+        }
+      });
+
+      // Modal close functionality
+      closeModalButtons.forEach((button) => {
+        button.addEventListener("click", () => {
+          document.querySelectorAll(".modal").forEach((modal) => {
+            modal.classList.remove("active");
+          });
+          resetForms();
+        });
+      });
+
+      // Event Management
+      addEventBtn.addEventListener("click", () => {
+        editingEventId = null;
+        eventModalTitle.textContent = "Add Event";
+        populateEventFormSelects();
+        eventModal.classList.add("active");
+      });
+
+      eventForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        saveEvent();
+      });
+
+      function populateEventFormSelects() {
+        // Populate categories
+        db.collection("categories")
+          .get()
+          .then((querySnapshot) => {
+            const categorySelect = document.getElementById("event-category");
+            categorySelect.innerHTML =
+              '<option value="">Select Category</option>';
+            querySnapshot.forEach((doc) => {
+              const category = doc.data();
+              const option = document.createElement("option");
+              option.value = doc.id;
+              option.textContent = category.name;
+              categorySelect.appendChild(option);
+            });
+          });
+
+        // Populate cities
+        db.collection("cities")
+          .get()
+          .then((querySnapshot) => {
+            const citySelect = document.getElementById("event-city");
+            citySelect.innerHTML = '<option value="">Select City</option>';
+            querySnapshot.forEach((doc) => {
+              const city = doc.data();
+              const option = document.createElement("option");
+              option.value = doc.id;
+              option.textContent = city.name;
+              citySelect.appendChild(option);
+            });
+          });
+
+        // Populate areas
+        db.collection("areas")
+          .get()
+          .then((querySnapshot) => {
+            const areaSelect = document.getElementById("event-area");
+            areaSelect.innerHTML = '<option value="">Select Area</option>';
+            querySnapshot.forEach((doc) => {
+              const area = doc.data();
+              const option = document.createElement("option");
+              option.value = doc.id;
+              option.textContent = area.name;
+              areaSelect.appendChild(option);
+            });
+          });
+      }
+
+      function saveEvent() {
+        const eventData = {
+          name: document.getElementById("event-name").value,
+          category: document.getElementById("event-category").value,
+          city: document.getElementById("event-city").value,
+          area: document.getElementById("event-area").value,
+          date: document.getElementById("event-date").value,
+          time: document.getElementById("event-time").value,
+          description: document.getElementById("event-description").value,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+          createdBy: currentUser.uid,
+        };
+
+        let promise;
+        if (editingEventId) {
+          promise = db
+            .collection("events")
+            .doc(editingEventId)
+            .update(eventData);
+        } else {
+          promise = db.collection("events").add(eventData);
+        }
+
+        promise
+          .then(() => {
+            eventModal.classList.remove("active");
+            resetForms();
+            loadEvents();
+          })
+          .catch((error) => {
+            console.error("Error saving event: ", error);
+          });
+      }
+
+      function loadEvents() {
+        const eventsList = document.getElementById("events-list");
+        eventsList.innerHTML = "<p>Loading events...</p>";
+
+        db.collection("events")
+          .orderBy("createdAt", "desc")
+          .get()
+          .then((querySnapshot) => {
+            eventsList.innerHTML = "";
+
+            if (querySnapshot.empty) {
+              eventsList.innerHTML = "<p>No events found.</p>";
+              return;
+            }
+
+            querySnapshot.forEach((doc) => {
+              const event = doc.data();
+              const eventElement = document.createElement("div");
+              eventElement.className = "card";
+              eventElement.style.marginBottom = "1rem";
+
+              let actionsHtml = "";
+              if (currentUser) {
+                const userDoc = db.collection("users").doc(currentUser.uid);
+                userDoc.get().then((userDocSnap) => {
+                  if (
+                    userDocSnap.exists &&
+                    userDocSnap.data().role === "admin"
+                  ) {
+                    actionsHtml = `
+                                        <div class="action-buttons">
+                                            <button class="btn btn-sm btn-primary edit-event" data-id="${doc.id}">Edit</button>
+                                            <button class="btn btn-sm btn-danger delete-event" data-id="${doc.id}">Delete</button>
+                                        </div>
+                                    `;
+                    eventElement.querySelector(".event-actions").innerHTML =
+                      actionsHtml;
+                  }
+                });
+              }
+
+              eventElement.innerHTML = `
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <div>
+                                    <h3>${event.name}</h3>
+                                    <p>${event.date} at ${event.time}</p>
+                                    <p>${
+                                      event.description ||
+                                      "No description available."
+                                    }</p>
+                                </div>
+                                <div class="event-actions">
+                                    ${actionsHtml}
+                                </div>
+                            </div>
+                        `;
+
+              eventsList.appendChild(eventElement);
+            });
+
+            // Add event listeners for edit and delete buttons
+            document.querySelectorAll(".edit-event").forEach((button) => {
+              button.addEventListener("click", (e) => {
+                const eventId = e.target.getAttribute("data-id");
+                editEvent(eventId);
+              });
+            });
+
+            document.querySelectorAll(".delete-event").forEach((button) => {
+              button.addEventListener("click", (e) => {
+                const eventId = e.target.getAttribute("data-id");
+                deleteEvent(eventId);
+              });
+            });
+          })
+          .catch((error) => {
+            eventsList.innerHTML = "<p>Error loading events.</p>";
+            console.error("Error loading events: ", error);
+          });
+      }
+
+      function editEvent(eventId) {
+        editingEventId = eventId;
+        eventModalTitle.textContent = "Edit Event";
+
+        db.collection("events")
+          .doc(eventId)
+          .get()
+          .then((doc) => {
+            if (doc.exists) {
+              const event = doc.data();
+              document.getElementById("event-name").value = event.name;
+              document.getElementById("event-date").value = event.date;
+              document.getElementById("event-time").value = event.time;
+              document.getElementById("event-description").value =
+                event.description || "";
+
+              // Populate selects and set values
+              populateEventFormSelects().then(() => {
+                document.getElementById("event-category").value =
+                  event.category;
+                document.getElementById("event-city").value = event.city;
+                document.getElementById("event-area").value = event.area;
+                eventModal.classList.add("active");
+              });
+            }
+          })
+          .catch((error) => {
+            console.error("Error loading event: ", error);
+          });
+      }
+
+      function deleteEvent(eventId) {
+        if (confirm("Are you sure you want to delete this event?")) {
+          db.collection("events")
+            .doc(eventId)
+            .delete()
+            .then(() => {
+              loadEvents();
+            })
+            .catch((error) => {
+              console.error("Error deleting event: ", error);
+            });
+        }
+      }
+
+      // Category Management
+      addCategoryBtn.addEventListener("click", () => {
+        editingCategoryId = null;
+        categoryModalTitle.textContent = "Add Category";
+        categoryModal.classList.add("active");
+      });
+
+      categoryForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        saveCategory();
+      });
+
+      function saveCategory() {
+        const categoryData = {
+          name: document.getElementById("category-name").value,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+        };
+
+        let promise;
+        if (editingCategoryId) {
+          promise = db
+            .collection("categories")
+            .doc(editingCategoryId)
+            .update(categoryData);
+        } else {
+          promise = db.collection("categories").add(categoryData);
+        }
+
+        promise
+          .then(() => {
+            categoryModal.classList.remove("active");
+            resetForms();
+            loadAdminData();
+          })
+          .catch((error) => {
+            console.error("Error saving category: ", error);
+          });
+      }
+
+      // City Management
+      addCityBtn.addEventListener("click", () => {
+        editingCityId = null;
+        cityModalTitle.textContent = "Add City";
+        cityModal.classList.add("active");
+      });
+
+      cityForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        saveCity();
+      });
+
+      function saveCity() {
+        const cityData = {
+          name: document.getElementById("city-name").value,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+        };
+
+        let promise;
+        if (editingCityId) {
+          promise = db.collection("cities").doc(editingCityId).update(cityData);
+        } else {
+          promise = db.collection("cities").add(cityData);
+        }
+
+        promise
+          .then(() => {
+            cityModal.classList.remove("active");
+            resetForms();
+            loadAdminData();
+          })
+          .catch((error) => {
+            console.error("Error saving city: ", error);
+          });
+      }
+
+      // Area Management
+      addAreaBtn.addEventListener("click", () => {
+        editingAreaId = null;
+        areaModalTitle.textContent = "Add Area";
+        populateAreaFormCities();
+        areaModal.classList.add("active");
+      });
+
+      areaForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        saveArea();
+      });
+
+      function populateAreaFormCities() {
+        db.collection("cities")
+          .get()
+          .then((querySnapshot) => {
+            const citySelect = document.getElementById("area-city");
+            citySelect.innerHTML = '<option value="">Select City</option>';
+            querySnapshot.forEach((doc) => {
+              const city = doc.data();
+              const option = document.createElement("option");
+              option.value = doc.id;
+              option.textContent = city.name;
+              citySelect.appendChild(option);
+            });
+          });
+      }
+
+      function saveArea() {
+        const areaData = {
+          name: document.getElementById("area-name").value,
+          city: document.getElementById("area-city").value,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+        };
+
+        let promise;
+        if (editingAreaId) {
+          promise = db.collection("areas").doc(editingAreaId).update(areaData);
+        } else {
+          promise = db.collection("areas").add(areaData);
+        }
+
+        promise
+          .then(() => {
+            areaModal.classList.remove("active");
+            resetForms();
+            loadAdminData();
+          })
+          .catch((error) => {
+            console.error("Error saving area: ", error);
+          });
+      }
+
+      function loadAdminData() {
+        loadCategories();
+        loadCities();
+        loadAreas();
+      }
+
+      function loadCategories() {
+        const categoriesList = document.getElementById("categories-list");
+        categoriesList.innerHTML = "<p>Loading categories...</p>";
+
+        db.collection("categories")
+          .orderBy("createdAt", "desc")
+          .get()
+          .then((querySnapshot) => {
+            if (querySnapshot.empty) {
+              categoriesList.innerHTML = "<p>No categories found.</p>";
+              return;
+            }
+
+            let tableHTML = `
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                    `;
+
+            querySnapshot.forEach((doc) => {
+              const category = doc.data();
+              tableHTML += `
+                            <tr>
+                                <td>${category.name}</td>
+                                <td>
+                                    <div class="action-buttons">
+                                        <button class="btn btn-sm btn-primary edit-category" data-id="${doc.id}">Edit</button>
+                                        <button class="btn btn-sm btn-danger delete-category" data-id="${doc.id}">Delete</button>
+                                    </div>
+                                </td>
+                            </tr>
+                        `;
+            });
+
+            tableHTML += `
+                            </tbody>
+                        </table>
+                    `;
+
+            categoriesList.innerHTML = tableHTML;
+
+            // Add event listeners for edit and delete buttons
+            document.querySelectorAll(".edit-category").forEach((button) => {
+              button.addEventListener("click", (e) => {
+                const categoryId = e.target.getAttribute("data-id");
+                editCategory(categoryId);
+              });
+            });
+
+            document.querySelectorAll(".delete-category").forEach((button) => {
+              button.addEventListener("click", (e) => {
+                const categoryId = e.target.getAttribute("data-id");
+                deleteCategory(categoryId);
+              });
+            });
+          })
+          .catch((error) => {
+            categoriesList.innerHTML = "<p>Error loading categories.</p>";
+            console.error("Error loading categories: ", error);
+          });
+      }
+
+      function editCategory(categoryId) {
+        editingCategoryId = categoryId;
+        categoryModalTitle.textContent = "Edit Category";
+
+        db.collection("categories")
+          .doc(categoryId)
+          .get()
+          .then((doc) => {
+            if (doc.exists) {
+              const category = doc.data();
+              document.getElementById("category-name").value = category.name;
+              categoryModal.classList.add("active");
+            }
+          })
+          .catch((error) => {
+            console.error("Error loading category: ", error);
+          });
+      }
+
+      function deleteCategory(categoryId) {
+        if (confirm("Are you sure you want to delete this category?")) {
+          db.collection("categories")
+            .doc(categoryId)
+            .delete()
+            .then(() => {
+              loadAdminData();
+            })
+            .catch((error) => {
+              console.error("Error deleting category: ", error);
+            });
+        }
+      }
+
+      function loadCities() {
+        const citiesList = document.getElementById("cities-list");
+        citiesList.innerHTML = "<p>Loading cities...</p>";
+
+        db.collection("cities")
+          .orderBy("createdAt", "desc")
+          .get()
+          .then((querySnapshot) => {
+            if (querySnapshot.empty) {
+              citiesList.innerHTML = "<p>No cities found.</p>";
+              return;
+            }
+
+            let tableHTML = `
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                    `;
+
+            querySnapshot.forEach((doc) => {
+              const city = doc.data();
+              tableHTML += `
+                            <tr>
+                                <td>${city.name}</td>
+                                <td>
+                                    <div class="action-buttons">
+                                        <button class="btn btn-sm btn-primary edit-city" data-id="${doc.id}">Edit</button>
+                                        <button class="btn btn-sm btn-danger delete-city" data-id="${doc.id}">Delete</button>
+                                    </div>
+                                </td>
+                            </tr>
+                        `;
+            });
+
+            tableHTML += `
+                            </tbody>
+                        </table>
+                    `;
+
+            citiesList.innerHTML = tableHTML;
+
+            // Add event listeners for edit and delete buttons
+            document.querySelectorAll(".edit-city").forEach((button) => {
+              button.addEventListener("click", (e) => {
+                const cityId = e.target.getAttribute("data-id");
+                editCity(cityId);
+              });
+            });
+
+            document.querySelectorAll(".delete-city").forEach((button) => {
+              button.addEventListener("click", (e) => {
+                const cityId = e.target.getAttribute("data-id");
+                deleteCity(cityId);
+              });
+            });
+          })
+          .catch((error) => {
+            citiesList.innerHTML = "<p>Error loading cities.</p>";
+            console.error("Error loading cities: ", error);
+          });
+      }
+
+      function editCity(cityId) {
+        editingCityId = cityId;
+        cityModalTitle.textContent = "Edit City";
+
+        db.collection("cities")
+          .doc(cityId)
+          .get()
+          .then((doc) => {
+            if (doc.exists) {
+              const city = doc.data();
+              document.getElementById("city-name").value = city.name;
+              cityModal.classList.add("active");
+            }
+          })
+          .catch((error) => {
+            console.error("Error loading city: ", error);
+          });
+      }
+
+      function deleteCity(cityId) {
+        if (confirm("Are you sure you want to delete this city?")) {
+          db.collection("cities")
+            .doc(cityId)
+            .delete()
+            .then(() => {
+              loadAdminData();
+            })
+            .catch((error) => {
+              console.error("Error deleting city: ", error);
+            });
+        }
+      }
+
+      function loadAreas() {
+        const areasList = document.getElementById("areas-list");
+        areasList.innerHTML = "<p>Loading areas...</p>";
+
+        db.collection("areas")
+          .orderBy("createdAt", "desc")
+          .get()
+          .then((querySnapshot) => {
+            if (querySnapshot.empty) {
+              areasList.innerHTML = "<p>No areas found.</p>";
+              return;
+            }
+
+            let tableHTML = `
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Name</th>
+                                    <th>City</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                    `;
+
+            // We need to get city names for each area
+            const promises = [];
+            querySnapshot.forEach((doc) => {
+              const area = doc.data();
+              const promise = db
+                .collection("cities")
+                .doc(area.city)
+                .get()
+                .then((cityDoc) => {
+                  const cityName = cityDoc.exists
+                    ? cityDoc.data().name
+                    : "Unknown";
+                  return {
+                    id: doc.id,
+                    name: area.name,
+                    cityName: cityName,
+                  };
+                });
+              promises.push(promise);
+            });
+
+            Promise.all(promises).then((areasWithCityNames) => {
+              areasWithCityNames.forEach((area) => {
+                tableHTML += `
+                                <tr>
+                                    <td>${area.name}</td>
+                                    <td>${area.cityName}</td>
+                                    <td>
+                                        <div class="action-buttons">
+                                            <button class="btn btn-sm btn-primary edit-area" data-id="${area.id}">Edit</button>
+                                            <button class="btn btn-sm btn-danger delete-area" data-id="${area.id}">Delete</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            `;
+              });
+
+              tableHTML += `
+                                </tbody>
+                            </table>
+                        `;
+
+              areasList.innerHTML = tableHTML;
+
+              // Add event listeners for edit and delete buttons
+              document.querySelectorAll(".edit-area").forEach((button) => {
+                button.addEventListener("click", (e) => {
+                  const areaId = e.target.getAttribute("data-id");
+                  editArea(areaId);
+                });
+              });
+
+              document.querySelectorAll(".delete-area").forEach((button) => {
+                button.addEventListener("click", (e) => {
+                  const areaId = e.target.getAttribute("data-id");
+                  deleteArea(areaId);
+                });
+              });
+            });
+          })
+          .catch((error) => {
+            areasList.innerHTML = "<p>Error loading areas.</p>";
+            console.error("Error loading areas: ", error);
+          });
+      }
+
+      function editArea(areaId) {
+        editingAreaId = areaId;
+        areaModalTitle.textContent = "Edit Area";
+
+        db.collection("areas")
+          .doc(areaId)
+          .get()
+          .then((doc) => {
+            if (doc.exists) {
+              const area = doc.data();
+              document.getElementById("area-name").value = area.name;
+
+              // Populate city select and set value
+              populateAreaFormCities().then(() => {
+                document.getElementById("area-city").value = area.city;
+                areaModal.classList.add("active");
+              });
+            }
+          })
+          .catch((error) => {
+            console.error("Error loading area: ", error);
+          });
+      }
+
+      function deleteArea(areaId) {
+        if (confirm("Are you sure you want to delete this area?")) {
+          db.collection("areas")
+            .doc(areaId)
+            .delete()
+            .then(() => {
+              loadAdminData();
+            })
+            .catch((error) => {
+              console.error("Error deleting area: ", error);
+            });
+        }
+      }
+
+      function loadFeaturedEvents() {
+        const featuredEvents = document.getElementById("featured-events");
+        featuredEvents.innerHTML = "<p>Loading featured events...</p>";
+
+        // Get only the latest 3 events
+        db.collection("events")
+          .orderBy("createdAt", "desc")
+          .limit(3)
+          .get()
+          .then((querySnapshot) => {
+            featuredEvents.innerHTML = "";
+
+            if (querySnapshot.empty) {
+              featuredEvents.innerHTML = "<p>No events available.</p>";
+              return;
+            }
+
+            querySnapshot.forEach((doc) => {
+              const event = doc.data();
+              const eventElement = document.createElement("div");
+              eventElement.className = "card";
+              eventElement.style.marginBottom = "1rem";
+
+              eventElement.innerHTML = `
+                            <h3>${event.name}</h3>
+                            <p><strong>Date:</strong> ${event.date} at ${
+                event.time
+              }</p>
+                            <p>${
+                              event.description || "No description available."
+                            }</p>
+                        `;
+
+              featuredEvents.appendChild(eventElement);
+            });
+          })
+          .catch((error) => {
+            featuredEvents.innerHTML = "<p>Error loading events.</p>";
+            console.error("Error loading featured events: ", error);
+          });
+      }
+
+      function resetForms() {
+        document.querySelectorAll("form").forEach((form) => form.reset());
+        editingEventId = null;
+        editingCategoryId = null;
+        editingCityId = null;
+        editingAreaId = null;
+      }
+
+      // Initialize the app
+      document.addEventListener("DOMContentLoaded", () => {
+        loadFeaturedEvents();
+      });
+    </script>
+  </body>
+</html>
